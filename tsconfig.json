@@ -2,6 +2,7 @@
 	"compilerOptions": {
 		"strictNullChecks": false,
 		"noImplicitAny": false,
+		"useUnknownInCatchVariables": false,
 		"module": "nodenext",
 		"moduleResolution": "nodenext",
 		"resolvePackageJsonExports": true,

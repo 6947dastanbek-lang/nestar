@@ -104,20 +104,33 @@ export class MemberService {
 		if (text) match.memberNick = { $regex: new RegExp(text, 'i') };
 		console.log('match:', match);
 
+		// aggregate - MongoDB pipeline: hujjatlar bosqichma-bosqich (yuqoridan pastga) qayta ishlanadi,
+		// har bir bosqich oldingi bosqich natijasini oladi
 		const result = await this.memberModel
 			.aggregate([
+				// 1-bosqich: filtr. Faqat ACTIVE agentlar (+ text bo'lsa memberNick bo'yicha qidiruv)
 				{ $match: match },
+				// 2-bosqich: saralash. Masalan { memberViews: -1 } - ko'rishlar soni bo'yicha kamayish tartibida.
+				// Pagination'dan OLDIN saralanadi, aks holda sahifalar tartibi noto'g'ri bo'lardi
 				{ $sort: sort },
+				// 3-bosqich: $facet - bitta natija ustida bir nechta pipeline'ni parallel ishlatadi.
+				// Shu bilan bitta so'rovda ham sahifadagi ma'lumot, ham umumiy son olinadi
 				{
 					$facet: {
+						// Joriy sahifa: oldingi sahifalarni o'tkazib yuborib ($skip), limit tagini olamiz.
+						// Masalan page=3, limit=10 -> 20 tasini o'tkazib, 21-30 hujjatlarni oladi
 						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+						// Filtrga mos jami hujjatlar soni (pagination'siz) -> [{ total: 57 }]
 						metaCounter: [{ $count: 'total' }],
 					},
 				},
 			])
 			.exec();
+		// Eslatma: $facet doim bitta hujjat qaytaradi ([{ list: [...], metaCounter: [...] }]),
+		// shuning uchun bu shart amalda hech qachon ishlamaydi
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
+		// Natija massiv ichida bitta obyekt - shu obyektni qaytaramiz (Members turiga mos)
 		return result[0];
 	}
 	public async getAllMembersByAdmin(input: MembersInquiry): Promise<Members> {

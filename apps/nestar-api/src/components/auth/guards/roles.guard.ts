@@ -22,6 +22,21 @@ export class RolesGuard implements CanActivate {
 			if (!bearerToken) throw new BadRequestException(Message.TOKEN_NOT_EXIST);
 
 			const token = bearerToken.split(' ')[1],
+				// XATO: token yaroqsiz/muddati o'tgan bo'lsa verifyToken() null qaytarmaydi,
+				// jwtService.verifyAsync() xato tashlaydi -> pastdagi !authMember tekshiruviga
+				// yetib bormaydi va 403 o'rniga 500 qaytadi.
+				// Yechim: verifyToken() ichida try/catch qilib UnauthorizedException tashlash.
+				//
+				// Tuzatilgan versiya (auth.service.ts, hali qo'llanmagan):
+				// public async verifyToken(token: string): Promise<Member> {
+				// 	try {
+				// 		const member = await this.jwtService.verifyAsync(token);
+				// 		member._id = shapeIntoMongoObjectId(member._id);
+				// 		return member;
+				// 	} catch {
+				// 		throw new UnauthorizedException(Message.NOT_AUTHENTICATED); // 401
+				// 	}
+				// }
 				authMember = await this.authService.verifyToken(token),
 				hasRole = () => roles.indexOf(authMember.memberType) > -1,
 				hasPermission: boolean = hasRole();

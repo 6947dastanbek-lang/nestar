@@ -78,17 +78,37 @@ export class Member {
 	@Field(() => String, { nullable: true })
 	accessToken?: string;
 }
+/**
+ * TotalCounter - filtrga mos keladigan hujjatlarning umumiy soni.
+ * MongoDB'dagi { $count: 'total' } bosqichi aynan { total: <son> } ko'rinishida natija beradi.
+ */
 @ObjectType()
 export class TotalCounter {
+	// Jami nechta hujjat topilgani (pagination'siz, umumiy son)
 	@Field(() => Int, { nullable: true })
 	total: number;
 }
 
+/**
+ * Members - ro'yxat qaytaradigan API'lar (getAgents, getAllMembersByAdmin) uchun javob turi.
+ * Service'dagi aggregate $facet natijasiga mos keladi:
+ *   $facet: {
+ *     list: [ $skip, $limit ],             -> joriy sahifadagi member'lar
+ *     metaCounter: [ { $count: 'total' } ] -> umumiy son
+ *   }
+ * Frontend shu ikkisidan foydalanib sahifalashni (pagination) quradi:
+ * masalan, sahifalar soni = Math.ceil(metaCounter[0].total / limit).
+ */
 @ObjectType()
 export class Members {
+	// Joriy sahifadagi member'lar (masalan, limit = 10 bo'lsa, ko'pi bilan 10 ta)
 	@Field(() => [Member])
 	list: Member[];
 
+	// Massiv ko'rinishida, chunki $facet har bir maydonni doim massiv qilib qaytaradi.
+	// Odatda bitta element bo'ladi: [{ total: 57 }].
+	// Hech narsa topilmasa $count hech narsa chiqarmaydi va massiv bo'sh bo'ladi ([]),
+	// shuning uchun nullable: true va frontend'da metaCounter[0]?.total ?? 0 deb o'qish kerak.
 	@Field(() => [TotalCounter], { nullable: true })
 	metaCounter: TotalCounter[];
 }

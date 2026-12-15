@@ -2,7 +2,7 @@ import { Args, Mutation, Query, Resolver } from '@nestjs/graphql';
 import { MemberService } from './member.service';
 import { AgentsInquiry, LoginInput, MemberInput, MembersInquiry } from '../../libs/dto/member/member.input';
 import { Member, Members } from '../../libs/dto/member/member';
-import { UseGuards } from '@nestjs/common';
+import { InternalServerErrorException, UseGuards } from '@nestjs/common';
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
 import type { ObjectId } from 'mongoose';
@@ -92,70 +92,73 @@ export class MemberResolver {
 
 	/** IMAGE UPLOADER ✅ **/
 
-	@UseGuards(AuthGuard)
+	@UseGuards(AuthGuard) // Faqat login bo'lgan user rasm yuklay oladi
 	@Mutation((returns) => String)
 	public async imageUploader(
 		@Args({ name: 'file', type: () => GraphQLUpload })
-		{ createReadStream, filename, mimetype }: FileUpload,
-		@Args('target') target: String,
+		{ createReadStream, filename, mimetype }: FileUpload, // Yuklanayotgan fayl oqimi va ma'lumotlari
+		@Args('target') target: String, // Saqlanadigan ichki papka (masalan: 'member', 'property')
 	): Promise<string> {
 		console.log('Mutation: imageUploader');
 
-		if (!filename) throw new Error(Message.UPLOAD_FAILED);
-		const validMime = validMimeTypes.includes(mimetype);
-		if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
+		if (!filename) throw new InternalServerErrorException(Message.UPLOAD_FAILED); // Fayl nomi bo'lmasa xato
+		const validMime = validMimeTypes.includes(mimetype); // Ruxsat etilgan rasm formatini tekshirish
+		if (!validMime) throw new InternalServerErrorException(Message.PROVIDE_ALLOWED_FORMAT);
 
-		const imageName = getSerialForImage(filename);
-		const url = `uploads/${target}/${imageName}`;
-		const stream = createReadStream();
+		const imageName = getSerialForImage(filename); // Faylga unikal nom yaratish
+		const url = `uploads/${target}/${imageName}`; // Serverdagi saqlash yo'li
+		const stream = createReadStream(); // Faylni o'qish oqimi
 
+		// Oqimni diskdagi faylga yozish tugaguncha kutish
 		const result = await new Promise((resolve, reject) => {
 			stream
 				.pipe(createWriteStream(url))
 				.on('finish', async () => resolve(true))
 				.on('error', () => reject(false));
 		});
-		if (!result) throw new Error(Message.UPLOAD_FAILED);
+		if (!result) throw new InternalServerErrorException(Message.UPLOAD_FAILED);
 
-		return url;
+		return url; // Saqlangan rasm URL manzilini qaytarish
 	}
 
-	@UseGuards(AuthGuard)
+	@UseGuards(AuthGuard) // Faqat login bo'lgan user rasm yuklay oladi
 	@Mutation((returns) => [String])
 	public async imagesUploader(
 		@Args('files', { type: () => [GraphQLUpload] })
-		files: Promise<FileUpload>[],
-		@Args('target') target: String,
+		files: Promise<FileUpload>[], // Bir nechta fayllar massivi (har biri Promise)
+		@Args('target') target: String, // Saqlanadigan ichki papka nomi
 	): Promise<string[]> {
 		console.log('Mutation: imagesUploader');
 
 		const uploadedImages = [];
+		// Har bir rasmni alohida async jarayonda parallel yuklash
 		const promisedList = files.map(async (img: Promise<FileUpload>, index: number): Promise<Promise<void>> => {
 			try {
-				const { filename, mimetype, encoding, createReadStream } = await img;
+				const { filename, mimetype, encoding, createReadStream } = await img; // Fayl ma'lumotlarini ochish
 
-				const validMime = validMimeTypes.includes(mimetype);
-				if (!validMime) throw new Error(Message.PROVIDE_ALLOWED_FORMAT);
+				const validMime = validMimeTypes.includes(mimetype); // Rasm formatini tekshirish
+				if (!validMime) throw new InternalServerErrorException(Message.PROVIDE_ALLOWED_FORMAT);
 
-				const imageName = getSerialForImage(filename);
-				const url = `uploads/${target}/${imageName}`;
+				const imageName = getSerialForImage(filename); // Unikal nom yaratish
+				const url = `uploads/${target}/${imageName}`; // Saqlash yo'li
 				const stream = createReadStream();
 
+				// Diskka stream orqali yozish
 				const result = await new Promise((resolve, reject) => {
 					stream
 						.pipe(createWriteStream(url))
 						.on('finish', () => resolve(true))
 						.on('error', () => reject(false));
 				});
-				if (!result) throw new Error(Message.UPLOAD_FAILED);
+				if (!result) throw new InternalServerErrorException(Message.UPLOAD_FAILED);
 
-				uploadedImages[index] = url;
+				uploadedImages[index] = url; // Tartib saqlanishi uchun index bo'yicha yozish
 			} catch (err) {
-				console.log('Error, file missing!');
+				console.log('Error, file missing!'); // Bitta fayl xato bersa, qolganlari to'xtab qolmaydi
 			}
 		});
 
-		await Promise.all(promisedList);
-		return uploadedImages;
+		await Promise.all(promisedList); // Barcha rasmlar yuklanib bo'lishini kutish
+		return uploadedImages; // Yuklangan rasmlar URL massivini qaytarish
 	}
 }

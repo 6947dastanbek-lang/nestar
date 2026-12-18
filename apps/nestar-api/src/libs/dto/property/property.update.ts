@@ -3,8 +3,12 @@ import { IsInt, IsNotEmpty, IsOptional, Length, Min } from 'class-validator';
 import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum';
 import type { ObjectId } from 'mongoose';
 
+// Mavjud mulkni yangilash DTO'si (_id majburiy, qolgan maydonlar optional)
 @InputType()
 export class PropertyUpdate {
+	moment() {
+		throw new Error('Method not implemented.');
+	}
 	@IsNotEmpty()
 	@Field(() => String)
 	_id: ObjectId;
@@ -68,6 +72,7 @@ export class PropertyUpdate {
 	@Field(() => Boolean, { nullable: true })
 	propertyRent?: boolean;
 
+	// Status SOLD yoki DELETE bo'lganda service ichida belgilanadi
 	soldAt?: Date;
 
 	deletedAt?: Date;

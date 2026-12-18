@@ -20,6 +20,7 @@ import { PropertyUpdate } from '../../libs/dto/property/property.update';
 export class PropertyResolver {
 	constructor(private readonly propertyService: PropertyService) {}
 
+	// AGENT: yangi mulk yaratish (egasi sifatida tokendagi memberId ni biriktiradi)
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
 	@Mutation(() => Property)
@@ -31,6 +32,8 @@ export class PropertyResolver {
 		input.memberId = memberId;
 		return await this.propertyService.createProperty(input);
 	}
+
+	// HAMMA (login shart emas): bitta mulkni olish (string id -> ObjectId)
 	@UseGuards(WithoutGuard)
 	@Query((returns) => Property)
 	public async getProperty(
@@ -41,6 +44,8 @@ export class PropertyResolver {
 		const propertyId = shapeIntoMongoObjectId(input);
 		return await this.propertyService.getProperty(memberId, propertyId);
 	}
+
+	// AGENT: o'z mulkini tahrirlash (input._id -> ObjectId)
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
 	@Mutation((returns) => Property)
@@ -52,6 +57,8 @@ export class PropertyResolver {
 		input._id = shapeIntoMongoObjectId(input._id);
 		return await this.propertyService.updateProperty(memberId, input);
 	}
+
+	// HAMMA: filtr, sort va pagination bilan mulklar ro'yxatini olish
 	@UseGuards(WithoutGuard)
 	@Query((returns) => Properties)
 	public async getProperties(
@@ -61,6 +68,8 @@ export class PropertyResolver {
 		console.log('Query: getProperties');
 		return await this.propertyService.getProperties(memberId, input);
 	}
+
+	// AGENT: faqat o'ziga tegishli mulklar ro'yxatini olish
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
 	@Query((returns) => Properties)
@@ -73,6 +82,7 @@ export class PropertyResolver {
 	}
 
 	/** ADMIN **/
+	// ADMIN: barcha mulklarni filtr bilan olish
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Query((returns) => Properties)
@@ -83,6 +93,8 @@ export class PropertyResolver {
 		console.log('Query: getAllPropertiesByAdmin');
 		return await this.propertyService.getAllPropertiesByAdmin(input);
 	}
+
+	// ADMIN: istalgan aktiv mulkni yangilash
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation((returns) => Property)
@@ -91,6 +103,8 @@ export class PropertyResolver {
 		input._id = shapeIntoMongoObjectId(input._id);
 		return await this.propertyService.updatePropertyByAdmin(input);
 	}
+
+	// ADMIN: DELETE statusdagi mulkni bazadan butunlay o'chirish
 	@Roles(MemberType.ADMIN)
 	@UseGuards(RolesGuard)
 	@Mutation((returns) => Property)

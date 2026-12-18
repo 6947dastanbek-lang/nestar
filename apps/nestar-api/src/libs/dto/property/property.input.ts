@@ -5,6 +5,7 @@ import type { ObjectId } from 'mongoose';
 import { availableOptions, availablePropertySorts } from '../../config';
 import { Direction } from '../../enums/common.enum';
 
+// Yangi mulk yaratish uchun input DTO (memberId resolverda biriktiriladi)
 @InputType()
 export class PropertyInput {
 	@IsNotEmpty()
@@ -68,6 +69,7 @@ export class PropertyInput {
 	@Field(() => Date, { nullable: true })
 	constructedAt?: Date;
 }
+// Narx oralig'i bo'yicha filtr (start - end)
 @InputType()
 export class PricesRange {
 	@Field(() => Int)
@@ -77,6 +79,7 @@ export class PricesRange {
 	end: number;
 }
 
+// Maydon (kvadrat) oralig'i bo'yicha filtr
 @InputType()
 export class SquaresRange {
 	@Field(() => Int)
@@ -86,6 +89,7 @@ export class SquaresRange {
 	end: number;
 }
 
+// Sana oralig'i bo'yicha filtr
 @InputType()
 export class PeriodsRange {
 	@Field(() => Date)
@@ -95,6 +99,7 @@ export class PeriodsRange {
 	end: Date;
 }
 
+// Umumiy mulk qidiruvi uchun ichki filtr maydonlari
 @InputType()
 class PISearch {
 	@IsOptional()
@@ -139,6 +144,7 @@ class PISearch {
 	text?: string;
 }
 
+// Umumiy mulklar ro'yxati so'rovi (pagination, sort, search)
 @InputType()
 export class PropertiesInquiry {
 	@IsNotEmpty()
@@ -164,6 +170,7 @@ export class PropertiesInquiry {
 	@Field(() => PISearch)
 	search: PISearch;
 }
+// Agent mulklarini status bo'yicha filtrlash
 @InputType()
 class APISearch {
 	@IsOptional()
@@ -171,6 +178,7 @@ class APISearch {
 	propertyStatus?: PropertyStatus;
 }
 
+// Agentning o'z mulklarini olish so'rovi
 @InputType()
 export class AgentPropertiesInquiry {
 	@IsNotEmpty()
@@ -196,6 +204,7 @@ export class AgentPropertiesInquiry {
 	@Field(() => APISearch)
 	search: APISearch;
 }
+// Admin qidiruvi uchun status va lokatsiya filtri
 @InputType()
 class ALPISearch {
 	@IsOptional()
@@ -207,6 +216,7 @@ class ALPISearch {
 	propertyLocationList?: PropertyLocation[];
 }
 
+// Admin uchun barcha mulklarni olish so'rovi
 @InputType()
 export class AllPropertiesInquiry {
 	@IsNotEmpty()

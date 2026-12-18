@@ -3,6 +3,7 @@ import type { ObjectId } from 'mongoose';
 import { PropertyLocation, PropertyStatus, PropertyType } from '../../enums/property.enum';
 import { Member, TotalCounter } from '../member/member';
 
+// GraphQL javobida qaytadigan bitta mulk modeli
 @ObjectType()
 export class Property {
 	@Field(() => String)
@@ -82,6 +83,7 @@ export class Property {
 	@Field(() => Member, { nullable: true })
 	memberData?: Member;
 }
+// Mulklar ro'yxati va jami soni (pagination javobi)
 @ObjectType()
 export class Properties {
 	@Field(() => [Property])

@@ -26,6 +26,7 @@ export class PropertyService {
 		private viewService: ViewService,
 	) {}
 
+	// Yangi mulk yaratish va agentning memberProperties statistikasini +1 oshirish
 	public async createProperty(input: PropertyInput): Promise<Property> {
 		try {
 			const result = await this.propertyModel.create(input);
@@ -40,6 +41,7 @@ export class PropertyService {
 			throw new BadRequestException(Message.CREATE_FAILED);
 		}
 	}
+	// Bitta ACTIVE mulkni olish: view yozadi, propertyViews ni +1 qiladi va egasining memberData sini ulaydi
 	public async getProperty(memberId: ObjectId, propertyId: ObjectId): Promise<Property> {
 		const search: T = {
 			_id: propertyId,
@@ -51,7 +53,7 @@ export class PropertyService {
 
 		if (memberId) {
 			const viewInput = { memberId: memberId, viewRefId: propertyId, viewGroup: ViewGroup.PROPERTY };
-			const newView = await this.viewService.recordView(viewInput);
+			const newView = await this.viewService.recordView(viewInput); //view yoki nall
 			if (newView) {
 				await this.propertyStatsEditor({ _id: propertyId, targetKey: 'propertyViews', modifier: 1 });
 				targetProperty.propertyViews++;
@@ -63,6 +65,7 @@ export class PropertyService {
 		targetProperty.memberData = await this.memberService.getMember(null, targetProperty.memberId);
 		return targetProperty;
 	}
+	// Mulk statistikasini ($inc bilan) oshirish/kamaytirish
 	public async propertyStatsEditor(input: StatisticModifier): Promise<Property> {
 		const { _id, targetKey, modifier } = input;
 		return await this.propertyModel
@@ -75,16 +78,17 @@ export class PropertyService {
 			)
 			.exec();
 	}
+	// Agentning ACTIVE mulkini yangilash; SOLD yoki DELETE bo'lsa memberProperties ni -1 kamaytiradi
 	public async updateProperty(memberId: ObjectId, input: PropertyUpdate): Promise<Property> {
-		let { propertyStatus, soldAt, deletedAt } = input;
+		const { propertyStatus } = input;
 		const search: T = {
 			_id: input._id,
 			memberId: memberId,
 			propertyStatus: PropertyStatus.ACTIVE,
 		};
 
-		if (propertyStatus === PropertyStatus.SOLD) soldAt = moment().toDate();
-		else if (propertyStatus === PropertyStatus.DELETE) deletedAt = moment().toDate();
+		if (propertyStatus === PropertyStatus.SOLD) input.soldAt = moment().toDate();
+		else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate();
 
 		const result = await this.propertyModel
 			.findOneAndUpdate(search, input, {
@@ -93,7 +97,7 @@ export class PropertyService {
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
-		if (soldAt || deletedAt) {
+		if (input.soldAt || input.deletedAt) {
 			await this.memberService.memberStatsEditor({
 				_id: memberId,
 				targetKey: 'memberProperties',
@@ -103,6 +107,7 @@ export class PropertyService {
 
 		return result;
 	}
+	// Umumiy qidiruv: ACTIVE mulklarni shapeMatchQuery bilan filtrlab, pagination + lookupMember bilan qaytaradi
 	public async getProperties(memberId: ObjectId, input: PropertiesInquiry): Promise<Properties> {
 		const match: T = { propertyStatus: PropertyStatus.ACTIVE };
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
@@ -133,6 +138,7 @@ export class PropertyService {
 		return result[0];
 	}
 
+	// getProperties uchun dinamik MongoDB $match filtr obyektini yasash
 	private shapeMatchQuery(match: T, input: PropertiesInquiry): void {
 		const {
 			memberId,
@@ -163,6 +169,7 @@ export class PropertyService {
 			});
 		}
 	}
+	// Agentning DELETE bo'lmagan mulklarini aggregation + lookupMember orqali olish
 	public async getAgentProperties(memberId: ObjectId, input: AgentPropertiesInquiry): Promise<Properties> {
 		const { propertyStatus } = input.search;
 		if (propertyStatus === PropertyStatus.DELETE) throw new BadRequestException(Message.NOT_ALLOWED_REQUEST);
@@ -170,7 +177,7 @@ export class PropertyService {
 		const match: T = {
 			memberId: memberId,
 			propertyStatus: propertyStatus ?? { $ne: PropertyStatus.DELETE },
-		};
+		}; //status berilse sol bomasa delete basqa barin ber
 		const sort: T = { [input?.sort ?? 'createdAt']: input?.direction ?? Direction.DESC };
 
 		const result = await this.propertyModel
@@ -195,6 +202,7 @@ export class PropertyService {
 		return result[0];
 	}
 	/** ADMIN **/
+	// Admin: barcha mulklarni status va lokatsiya bo'yicha filtrlab olish
 	public async getAllPropertiesByAdmin(input: AllPropertiesInquiry): Promise<Properties> {
 		const { propertyStatus, propertyLocationList } = input.search;
 		const match: T = {};
@@ -224,15 +232,16 @@ export class PropertyService {
 
 		return result[0];
 	}
+	// Admin: istalgan ACTIVE mulkni yangilash; SOLD/DELETE bo'lsa agent statistikasini -1 qiladi
 	public async updatePropertyByAdmin(input: PropertyUpdate): Promise<Property> {
-		let { propertyStatus, soldAt, deletedAt } = input;
+		const { propertyStatus } = input;
 		const search: T = {
 			_id: input._id,
 			propertyStatus: PropertyStatus.ACTIVE,
 		};
 
-		if (propertyStatus === PropertyStatus.SOLD) soldAt = moment().toDate();
-		else if (propertyStatus === PropertyStatus.DELETE) deletedAt = moment().toDate();
+		if (propertyStatus === PropertyStatus.SOLD) input.soldAt = moment().toDate();
+		else if (propertyStatus === PropertyStatus.DELETE) input.deletedAt = moment().toDate();
 
 		const result = await this.propertyModel
 			.findOneAndUpdate(search, input, {
@@ -241,7 +250,7 @@ export class PropertyService {
 			.exec();
 		if (!result) throw new InternalServerErrorException(Message.UPDATE_FAILED);
 
-		if (soldAt || deletedAt) {
+		if (input.soldAt || input.deletedAt) {
 			await this.memberService.memberStatsEditor({
 				_id: result.memberId,
 				targetKey: 'memberProperties',
@@ -251,6 +260,7 @@ export class PropertyService {
 
 		return result;
 	}
+	// Admin: DELETE statusdagi mulkni DB dan butunlay o'chirish
 	public async removePropertyByAdmin(propertyId: ObjectId): Promise<Property> {
 		const search: T = { _id: propertyId, propertyStatus: PropertyStatus.DELETE };
 		const result = await this.propertyModel.findOneAndDelete(search).exec();

@@ -31,3 +31,23 @@ export const lookupMember = {
 		as: 'memberData',
 	},
 };
+
+//🛑 126-dars (Follow) followings ro'yxatida obuna bo'lingan odam ma'lumotini (followingData) olib keladi
+export const lookupFollowingData = {
+	$lookup: {
+		from: 'members',
+		localField: 'followingId',
+		foreignField: '_id',
+		as: 'followingData',
+	},
+};
+
+//🛑 126-dars (Follow) followers ro'yxatida obuna bo'lgan odam ma'lumotini (followerData) olib keladi
+export const lookupFollowerData = {
+	$lookup: {
+		from: 'members',
+		localField: 'followerId',
+		foreignField: '_id',
+		as: 'followerData',
+	},
+};

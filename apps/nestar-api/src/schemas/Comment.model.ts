@@ -20,12 +20,12 @@ const CommentSchema = new Schema(
 			required: true,
 		},
 
-		commentRefId: {
+		commentRefId: { //qayerga yozgan
 			type: Schema.Types.ObjectId,
 			required: true,
 		},
 
-		memberId: {
+		memberId: { //kim yozgan
 			type: Schema.Types.ObjectId,
 			required: true,
 		},

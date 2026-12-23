@@ -6,6 +6,7 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import {
 	AgentPropertiesInquiry,
 	AllPropertiesInquiry,
+	OrdinaryInquiry, //🟢
 	PropertiesInquiry,
 	PropertyInput,
 } from '../../libs/dto/property/property.input';
@@ -16,7 +17,7 @@ import { ViewGroup } from '../../libs/enums/view.enum';
 import { ViewService } from '../view/view.service';
 import moment from 'moment';
 import { PropertyUpdate } from '../../libs/dto/property/property.update';
-import { lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
+import { lookupAuthMemberLiked, lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
 import { LikeService } from '../like/like.service';
 import { LikeInput } from '../../libs/dto/like/like.input';
 import { LikeGroup } from '../../libs/enums/like.enum';
@@ -27,7 +28,7 @@ export class PropertyService {
 		@InjectModel('Property') private readonly propertyModel: Model<Property>,
 		private memberService: MemberService,
 		private viewService: ViewService,
-		//🛑 125-dars (Like) LikeService
+		//🛑 (Like) LikeService
 		private likeService: LikeService,
 	) {}
 
@@ -65,7 +66,7 @@ export class PropertyService {
 			}
 
 			// meLiked
-			//🛑 125-dars (Like) meLiked
+			//🛑 (Like) meLiked
 			const likeInput = { memberId: memberId, likeRefId: propertyId, likeGroup: LikeGroup.PROPERTY };
 			targetProperty.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
@@ -120,7 +121,8 @@ export class PropertyService {
 						list: [
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
-							// meLiked
+							//🟢 meLiked: login qilgan odam shu uyga like bosganmi?
+							lookupAuthMemberLiked(memberId),
 							lookupMember,
 							{ $unwind: '$memberData' },
 						],
@@ -132,6 +134,16 @@ export class PropertyService {
 		if (!result.length) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
 		return result[0];
+	}
+
+	//🟢 like bosgan uylarim. Mantiq LikeService da, chunki so'rov likes kolleksiyasidan boshlanadi.
+	public async getFavorites(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
+		return await this.likeService.getFavoriteProperties(memberId, input);
+	}
+
+	//🟢 ko'rgan uylarim. Mantiq ViewService da (views kolleksiyasi).
+	public async getVisited(memberId: ObjectId, input: OrdinaryInquiry): Promise<Properties> {
+		return await this.viewService.getVisitedProperties(memberId, input);
 	}
 
 	// getProperties uchun dinamik MongoDB $match filtr obyektini yasash
@@ -265,7 +277,7 @@ export class PropertyService {
 		return result;
 	}
 	// Mulk statistikasini ($inc bilan) oshirish/kamaytirish
-	//🛑 125-dars (Like) YANGI: propertyga like. Darsda member versiyasidan nusxa olinib, model/status/guruh/targetKey almashtirildi.
+	//🛑 (Like) YANGI: propertyga like. Darsda member versiyasidan nusxa olinib, model/status/guruh/targetKey almashtirildi.
 	public async likeTargetProperty(memberId: ObjectId, likeRefId: ObjectId): Promise<Property> {
 		const target: Property = await this.propertyModel
 			.findOne({ _id: likeRefId, propertyStatus: PropertyStatus.ACTIVE })

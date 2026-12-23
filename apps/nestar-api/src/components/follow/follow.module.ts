@@ -1,4 +1,4 @@
-//🛑 126-dars (Follow)AuthModule (guard uchun), MemberModule (getMember va memberStatsEditor uchun).
+//🛑 (Follow)AuthModule (guard uchun), MemberModule (getMember va memberStatsEditor uchun).
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { FollowResolver } from './follow.resolver';

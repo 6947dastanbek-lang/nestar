@@ -4,6 +4,7 @@ import { Properties, Property } from '../../libs/dto/property/property';
 import {
 	AgentPropertiesInquiry,
 	AllPropertiesInquiry,
+	OrdinaryInquiry, //🟢
 	PropertiesInquiry,
 	PropertyInput,
 } from '../../libs/dto/property/property.input';
@@ -14,7 +15,7 @@ import { RolesGuard } from '../auth/guards/roles.guard';
 import { AuthMember } from '../auth/decorators/authMember.decorator';
 import type { ObjectId } from 'mongoose';
 import { WithoutGuard } from '../auth/guards/without.guard';
-//🛑 125-dars (Like) likeTargetProperty uchun AuthGuard
+//🛑 (Like) likeTargetProperty uchun AuthGuard
 import { AuthGuard } from '../auth/guards/auth.guard';
 import { shapeIntoMongoObjectId } from '../../libs/config';
 import { PropertyUpdate } from '../../libs/dto/property/property.update';
@@ -71,6 +72,30 @@ export class PropertyResolver {
 		return await this.propertyService.getProperties(memberId, input);
 	}
 
+	//🟢 getFavorites query (like bosgan uylarim). AuthGuard, chunki login qilmagan odamda bunday ro'yxat yo'q.
+	//🟢 Resolver kodi video kadrlarida ko'rinmagan, avvalgi darslar uslubida yozildi.
+	@UseGuards(AuthGuard)
+	@Query((returns) => Properties)
+	public async getFavorites(
+		@Args('input') input: OrdinaryInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Properties> {
+		console.log('Query: getFavorites');
+		return await this.propertyService.getFavorites(memberId, input);
+	}
+
+	//🟢 getVisited query (ko'rgan uylarim). AuthGuard, chunki login qilmagan odamda bunday ro'yxat yo'q.
+	//🟢 Resolver kodi video kadrlarida ko'rinmagan, avvalgi darslar uslubida yozildi.
+	@UseGuards(AuthGuard)
+	@Query((returns) => Properties)
+	public async getVisited(
+		@Args('input') input: OrdinaryInquiry,
+		@AuthMember('_id') memberId: ObjectId,
+	): Promise<Properties> {
+		console.log('Query: getVisited');
+		return await this.propertyService.getVisited(memberId, input);
+	}
+
 	// AGENT: faqat o'ziga tegishli mulklar ro'yxatini olish
 	@Roles(MemberType.AGENT)
 	@UseGuards(RolesGuard)
@@ -83,7 +108,7 @@ export class PropertyResolver {
 		return await this.propertyService.getAgentProperties(memberId, input);
 	}
 
-	//🛑 125-dars (Like) YANGI: likeTargetProperty mutation
+	//🛑 (Like) YANGI: likeTargetProperty mutation
 	@UseGuards(AuthGuard)
 	@Mutation(() => Property)
 	public async likeTargetProperty(

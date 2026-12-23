@@ -44,7 +44,7 @@ export class BoardArticle {
 
 	/** from aggregation **/
 
-	//🛑 125-dars (Like) meLiked maydoni
+	//🛑 (Like) meLiked maydoni
 	@Field(() => [MeLiked], { nullable: true })
 	meLiked?: MeLiked[];
 

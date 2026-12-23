@@ -1,4 +1,4 @@
-//🛑 125-dars (Like) YANGI FAYL: Like (bazadagi hujjat) va MeLiked ("men like bosganmanmi?") turlari
+//🛑 (Like) YANGI FAYL: Like (bazadagi hujjat) va MeLiked ("men like bosganmanmi?") turlari
 import { Field, ObjectType } from '@nestjs/graphql';
 import { LikeGroup } from '../../enums/like.enum';
 import type { ObjectId } from 'mongoose';

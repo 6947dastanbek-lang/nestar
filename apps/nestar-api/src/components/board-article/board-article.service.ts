@@ -13,7 +13,8 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import { BoardArticleStatus } from '../../libs/enums/board-article.enum';
 import { ViewGroup } from '../../libs/enums/view.enum';
 import { BoardArticleUpdate } from '../../libs/dto/board-article/board-article.update';
-import { lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
+//🟢 lookupAuthMemberLiked qo'shildi
+import { lookupAuthMemberLiked, lookupMember, shapeIntoMongoObjectId } from '../../libs/config';
 import { StatisticModifier, T } from '../../libs/types/common';
 import { LikeService } from '../like/like.service';
 import { LikeInput } from '../../libs/dto/like/like.input';
@@ -25,7 +26,7 @@ export class BoardArticleService {
 		@InjectModel('BoardArticle') private readonly boardArticleModel: Model<BoardArticle>,
 		private readonly memberService: MemberService,
 		private readonly viewService: ViewService,
-		//🛑 125-dars (Like) LikeService
+		//🛑 (Like) LikeService
 		private readonly likeService: LikeService,
 	) {}
 
@@ -63,7 +64,7 @@ export class BoardArticleService {
 			}
 
 			// meLiked
-			//🛑 125-dars (Like) meLiked
+			//🛑 (Like) meLiked
 			const likeInput = { memberId: memberId, likeRefId: articleId, likeGroup: LikeGroup.ARTICLE };
 			targetBoardArticle.meLiked = await this.likeService.checkLikeExistence(likeInput);
 		}
@@ -114,7 +115,9 @@ export class BoardArticleService {
 						list: [
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
-							// meLiked
+							//🟢 meLiked: login qilgan odam shu maqolaga like bosganmi?
+							lookupAuthMemberLiked(memberId),
+							//🟢 Bu joy video kadrlarida ko'rinmagan, getProperties ga o'xshatib qo'shildi (// meLiked belgisi turgan edi).
 							lookupMember,
 							{ $unwind: '$memberData' },
 						],
@@ -127,7 +130,7 @@ export class BoardArticleService {
 
 		return result[0];
 	}
-	//🛑 125-dars (Like) YANGI: articlega like
+	//🛑 (Like) YANGI: articlega like
 	public async likeTargetBoardArticle(memberId: ObjectId, likeRefId: ObjectId): Promise<BoardArticle> {
 		const target: BoardArticle = await this.boardArticleModel
 			.findOne({ _id: likeRefId, articleStatus: BoardArticleStatus.ACTIVE })

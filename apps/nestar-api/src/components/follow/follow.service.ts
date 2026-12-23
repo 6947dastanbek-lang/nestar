@@ -5,7 +5,13 @@ import { Follower, Followers, Following, Followings } from '../../libs/dto/follo
 import { MemberService } from '../member/member.service';
 import { Direction, Message } from '../../libs/enums/common.enum';
 import { FollowInquiry } from '../../libs/dto/follow/follow.input';
-import { lookupFollowerData, lookupFollowingData } from '../../libs/config';
+//🟢 lookupAuthMemberLiked va lookupAuthMemberFollowed qo'shildi
+import {
+	lookupAuthMemberFollowed,
+	lookupAuthMemberLiked,
+	lookupFollowerData,
+	lookupFollowingData,
+} from '../../libs/config';
 import { T } from '../../libs/types/common';
 
 @Injectable()
@@ -16,12 +22,12 @@ export class FollowService {
 	) {}
 
 	public async subscribe(followerId: ObjectId, followingId: ObjectId): Promise<Follower> {
-		//🛑 126-dars (Follow) O'ziga obuna bo'lish taqiqlangan. ObjectId'lar .toString() bilan solishtiriladi: ikki obyekt === da hech qachon teng bo'lmaydi.
+		//🛑 (Follow) O'ziga obuna bo'lish taqiqlangan. ObjectId'lar .toString() bilan solishtiriladi: ikki obyekt === da hech qachon teng bo'lmaydi.
 		if (followerId.toString() === followingId.toString()) {
 			throw new InternalServerErrorException(Message.SELF_SUBSCRIPTION_DENIED);
 		}
 
-		//🛑 126-dars (Follow) Eslatma: getMember topa olmasa o'zi NO_DATA_FOUND tashlaydi, shuning uchun keyingi `if (!targetMember)` qatori hech qachon ishlamaydi (ortiqcha, lekin zarari yo'q).
+		//🛑 (Follow) Eslatma: getMember topa olmasa o'zi NO_DATA_FOUND tashlaydi, shuning uchun keyingi `if (!targetMember)` qatori hech qachon ishlamaydi (ortiqcha, lekin zarari yo'q).
 		const targetMember = await this.memberService.getMember(null, followingId);
 		if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
 
@@ -33,7 +39,7 @@ export class FollowService {
 		return result;
 	}
 
-	//🛑 126-dars (Follow) Ikki marta obuna bo'lsa Follow.model dagi unique index create'ni yiqitadi va CREATE_FAILED qaytadi.
+	//🛑 (Follow) Ikki marta obuna bo'lsa Follow.model dagi unique index create'ni yiqitadi va CREATE_FAILED qaytadi.
 	private async registerSubscription(followerId: ObjectId, followingId: ObjectId): Promise<Follower> {
 		try {
 			return await this.followModel.create({
@@ -46,7 +52,7 @@ export class FollowService {
 		}
 	}
 
-	//🛑 126-dars (Follow) unsubscribe: hujjatni o'chiradi va ikkala statistikani -1 qiladi.
+	//🛑 (Follow) unsubscribe: hujjatni o'chiradi va ikkala statistikani -1 qiladi.
 	public async unsubscribe(followerId: ObjectId, followingId: ObjectId): Promise<Follower> {
 		const targetMember = await this.memberService.getMember(null, followingId);
 		if (!targetMember) throw new InternalServerErrorException(Message.NO_DATA_FOUND);
@@ -63,7 +69,7 @@ export class FollowService {
 		return result;
 	}
 
-	//🛑 126-dars (Follow) followerId bo'yicha: shu odam KIMLARGA obuna. lookupFollowingData orqali o'sha odamlarning ma'lumoti qo'shiladi.
+	//🛑 (Follow) followerId bo'yicha: shu odam KIMLARGA obuna. lookupFollowingData orqali o'sha odamlarning ma'lumoti qo'shiladi.
 	public async getMemberFollowings(memberId: ObjectId, input: FollowInquiry): Promise<Followings> {
 		const { page, limit, search } = input;
 		if (!search?.followerId) throw new InternalServerErrorException(Message.BAD_REQUEST);
@@ -79,8 +85,10 @@ export class FollowService {
 						list: [
 							{ $skip: (page - 1) * limit },
 							{ $limit: limit },
-							// meLiked
-							// meFollowed
+							//🟢 meLiked: shu odamga men like bosganmanmi? Like bosilgan odam id si _id da emas, followingId da turadi.
+							lookupAuthMemberLiked(memberId, '$followingId'),
+							//🟢 meFollowed: shu odamga men ham obunamanmi? (ulanishi kadrlarda ko'rinmagan, commit nomiga qarab qo'shildi)
+							lookupAuthMemberFollowed({ followerId: memberId, followingId: '$followingId' }),
 							lookupFollowingData,
 							{ $unwind: '$followingData' },
 						],
@@ -94,7 +102,7 @@ export class FollowService {
 		return result[0];
 	}
 
-	//🛑 126-dars (Follow) followingId bo'yicha: shu odamga KIMLAR obuna. lookupFollowerData ishlatiladi.
+	//🛑 (Follow) followingId bo'yicha: shu odamga KIMLAR obuna. lookupFollowerData ishlatiladi.
 	public async getMemberFollowers(memberId: ObjectId, input: FollowInquiry): Promise<Followers> {
 		const { page, limit, search } = input;
 		if (!search?.followingId) throw new InternalServerErrorException(Message.BAD_REQUEST);
@@ -111,8 +119,10 @@ export class FollowService {
 						list: [
 							{ $skip: (page - 1) * limit },
 							{ $limit: limit },
-							// meLiked
-							// meFollowed
+							//🟢 meLiked: shu obunachiga men like bosganmanmi? Like bosilgan odam id si _id da emas, followerId da turadi.
+							lookupAuthMemberLiked(memberId, '$followerId'),
+							//🟢 meFollowed: shu obunachiga men ham obunamanmi? (ulanishi kadrlarda ko'rinmagan, commit nomiga qarab qo'shildi)
+							lookupAuthMemberFollowed({ followerId: memberId, followingId: '$followerId' }),
 							lookupFollowerData,
 							{ $unwind: '$followerData' },
 						],

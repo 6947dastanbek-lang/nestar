@@ -242,3 +242,17 @@ export class AllPropertiesInquiry {
 	@Field(() => ALPISearch)
 	search: ALPISearch;
 }
+
+//🟢 getFavorites va getVisited uchun oddiy so'rov, filtrsiz, faqat sahifalash (page, limit)
+@InputType()
+export class OrdinaryInquiry {
+	@IsNotEmpty()
+	@Min(1)
+	@Field(() => Int)
+	page: number;
+
+	@IsNotEmpty()
+	@Min(1)
+	@Field(() => Int)
+	limit: number;
+}

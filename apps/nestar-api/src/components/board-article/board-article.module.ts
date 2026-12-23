@@ -6,7 +6,7 @@ import BoardArticleSchema from '../../schemas/BoardArticle.model';
 import { AuthModule } from '../auth/auth.module';
 import { MemberModule } from '../member/member.module';
 import { ViewModule } from '../view/view.module';
-//🛑 125-dars (Like) LikeService ishlatish uchun
+//🛑 (Like) LikeService ishlatish uchun
 import { LikeModule } from '../like/like.module';
 
 @Module({
@@ -20,7 +20,7 @@ import { LikeModule } from '../like/like.module';
 		AuthModule,
 		MemberModule,
 		ViewModule,
-		//🛑 125-dars (Like) LikeModule
+		//🛑 (Like) LikeModule
 		LikeModule,
 	],
 	providers: [BoardArticleResolver, BoardArticleService],

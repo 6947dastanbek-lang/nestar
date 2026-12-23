@@ -1,4 +1,4 @@
-//🛑 125-dars Like modeli + LikeService. exports shart, chunki Member/Property/BoardArticle uni ishlatadi.
+//🛑 Like modeli + LikeService. exports shart, chunki Member/Property/BoardArticle uni ishlatadi.
 import { Module } from '@nestjs/common';
 import { MongooseModule } from '@nestjs/mongoose';
 import { LikeService } from './like.service';

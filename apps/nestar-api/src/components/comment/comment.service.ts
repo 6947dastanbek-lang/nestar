@@ -23,7 +23,7 @@ export class CommentService {
 	public async createComment(memberId: ObjectId, input: CommentInput): Promise<Comment> {
 		input.memberId = memberId;
 
-		let result = null;
+		let result = null; //(Qisqasi: try ichida yaratilgan qiymatni try/catch va switch dan keyin ham return qila olish uchun tashqarida let result = null; deb ochib olingan.)
 		try {
 			result = await this.commentModel.create(input);
 		} catch (err) {

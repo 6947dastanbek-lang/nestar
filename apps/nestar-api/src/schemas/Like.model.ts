@@ -3,7 +3,7 @@ import { LikeGroup } from '../libs/enums/like.enum';
 
 const LikeSchema = new Schema(
 	{
-		likeGroup: {
+		likeGroup: {//sort ,agregation mantigi
 			type: String,
 			enum: LikeGroup,
 			required: true,

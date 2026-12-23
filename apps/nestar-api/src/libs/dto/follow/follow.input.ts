@@ -1,4 +1,4 @@
-//🛑 126-dars (Follow) YANGI FAYL: followings/followers ro'yxatini olish uchun inquiry (page, limit, search)
+//🛑 (Follow) YANGI FAYL: followings/followers ro'yxatini olish uchun inquiry (page, limit, search)
 //🛑 import type { ObjectId }: isolatedModules sababli (videoda oddiy import).
 import { Field, InputType, Int } from '@nestjs/graphql';
 import { IsNotEmpty, IsOptional, Min } from 'class-validator';

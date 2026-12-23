@@ -15,16 +15,18 @@ import { LikeService } from '../like/like.service';
 import { LikeInput } from '../../libs/dto/like/like.input';
 import { LikeGroup } from '../../libs/enums/like.enum';
 import { Follower, Following, MeFollowed } from '../../libs/dto/follow/follow';
+//🟢
+import { lookupAuthMemberLiked } from '../../libs/config';
 @Injectable()
 export class MemberService {
 	constructor(
 		@InjectModel('Member')
 		private readonly memberModel: Model<Member>,
-		//🛑 126-dars (Follow) checkSubscription uchun Follow modeli
+		//🛑 (Follow) checkSubscription uchun Follow modeli
 		@InjectModel('Follow') private readonly followModel: Model<Follower | Following>,
 		private readonly authService: AuthService,
 		private readonly viewService: ViewService,
-		//🛑 125-dars (Like) LikeService
+		//🛑 (Like) LikeService
 		private readonly likeService: LikeService,
 	) {}
 	public async signup(input: MemberInput): Promise<Member> {
@@ -97,12 +99,12 @@ export class MemberService {
 				await this.memberModel.findOneAndUpdate(search, { $inc: { memberViews: 1 } }, { new: true }).exec();
 				targetMember.memberViews++;
 			}
-			//🛑 125-dars (Like) login qilgan foydalanuvchi shu memberga like bosganmi?
+			//🛑 (Like) login qilgan foydalanuvchi shu memberga like bosganmi?
 			// meLiked
 			const likeInput = { memberId: memberId, likeRefId: targetId, likeGroup: LikeGroup.MEMBER };
 			targetMember.meLiked = await this.likeService.checkLikeExistence(likeInput);
 
-			//🛑 126-dars (Follow) login qilgan foydalanuvchi shu memberga obunami?
+			//🛑 (Follow) login qilgan foydalanuvchi shu memberga obunami?
 			// meFollowed
 			targetMember.meFollowed = await this.checkSubscription(memberId, targetId);
 		}
@@ -110,7 +112,7 @@ export class MemberService {
 		return targetMember;
 	}
 
-	//🛑 126-dars (Follow) YANGI: meFollowed ni to'ldiradi
+	//🛑 (Follow) YANGI: meFollowed ni to'ldiradi
 	private async checkSubscription(followerId: ObjectId, followingId: ObjectId): Promise<MeFollowed[]> {
 		const result = await this.followModel.findOne({ followingId: followingId, followerId: followerId }).exec();
 		return result ? [{ followerId: followerId, followingId: followingId, myFollowing: true }] : [];
@@ -139,7 +141,12 @@ export class MemberService {
 					$facet: {
 						// Joriy sahifa: oldingi sahifalarni o'tkazib yuborib ($skip), limit tagini olamiz.
 						// Masalan page=3, limit=10 -> 20 tasini o'tkazib, 21-30 hujjatlarni oladi
-						list: [{ $skip: (input.page - 1) * input.limit }, { $limit: input.limit }],
+						list: [
+							{ $skip: (input.page - 1) * input.limit },
+							{ $limit: input.limit },
+							//🟢 meLiked: login qilgan odam shu agentga like bosganmi? ($limit dan keyin: faqat shu sahifadagilar uchun qidiradi)
+							lookupAuthMemberLiked(memberId),
+						],
 						// Filtrga mos jami hujjatlar soni (pagination'siz) -> [{ total: 57 }]
 						metaCounter: [{ $count: 'total' }],
 					},
@@ -180,7 +187,7 @@ export class MemberService {
 		return result[0];
 	}
 
-	//🛑 125-dars (Like) YANGI: memberga like bosish / olib tashlash
+	//🛑 (Like) YANGI: memberga like bosish / olib tashlash
 	public async likeTargetMember(memberId: ObjectId, likeRefId: ObjectId): Promise<Member> {
 		const target: Member = await this.memberModel.findOne({ _id: likeRefId, memberStatus: MemberStatus.ACTIVE }).exec();
 		if (!target) throw new InternalServerErrorException(Message.NO_DATA_FOUND);

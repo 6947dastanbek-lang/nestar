@@ -80,7 +80,7 @@ export class Member {
 	@Field(() => String, { nullable: true })
 	accessToken?: string;
 
-	//🛑 125-dars (Like) + 126: meLiked va meFollowed maydonlari (faqat getMember da to'ldiriladi)
+	//🛑 (Like): meLiked va meFollowed maydonlari (faqat getMember da to'ldiriladi)
 	/** from aggregation **/
 
 	@Field(() => [MeLiked], { nullable: true })

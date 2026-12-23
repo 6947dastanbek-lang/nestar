@@ -70,7 +70,7 @@ export class MemberResolver {
 		console.log('Query: getAgents');
 		return await this.memberService.getAgents(memberId, input);
 	}
-	//🛑 125-dars (Like) YANGI: likeTargetMember mutation (faqat login qilganlar)
+	//🛑 (Like) YANGI: likeTargetMember mutation (faqat login qilganlar)
 	@UseGuards(AuthGuard)
 	@Mutation(() => Member)
 	public async likeTargetMember(

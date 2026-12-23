@@ -1,4 +1,4 @@
-//🛑 126-dars (Follow) YANGI FAYL: Follower / Following bitta "follows" hujjati, farqi qaysi tomon $lookup qilinishida.
+//🛑 (Follow) YANGI FAYL: Follower / Following bitta "follows" hujjati, farqi qaysi tomon $lookup qilinishida.
 //🛑 MeFollowed: "men bu odamga obunamanmi?" degan javob.
 import { Field, ObjectType } from '@nestjs/graphql';
 import type { ObjectId } from 'mongoose';

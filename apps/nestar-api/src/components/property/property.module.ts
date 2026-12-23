@@ -19,7 +19,7 @@ import { LikeModule } from '../like/like.module';
 		AuthModule,
 		ViewModule,
 		MemberModule,
-		LikeModule, //🛑 125-dars (Like) LikeModule
+		LikeModule, //🛑 (Like) LikeModule
 	],
 	providers: [PropertyResolver, PropertyService],
 	exports: [PropertyService],

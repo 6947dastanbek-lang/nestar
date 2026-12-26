@@ -6,7 +6,7 @@ import { Direction, Message } from '../../libs/enums/common.enum';
 import {
 	AgentPropertiesInquiry,
 	AllPropertiesInquiry,
-	OrdinaryInquiry, //🟢
+	OrdinaryInquiry, 
 	PropertiesInquiry,
 	PropertyInput,
 } from '../../libs/dto/property/property.input';
@@ -122,8 +122,8 @@ export class PropertyService {
 							{ $skip: (input.page - 1) * input.limit },
 							{ $limit: input.limit },
 							//🟢 meLiked: login qilgan odam shu uyga like bosganmi?
-							lookupAuthMemberLiked(memberId),
-							lookupMember,
+							lookupAuthMemberLiked(memberId),//complex query
+							lookupMember,//propertyni qoshgan adamnin member idsi
 							{ $unwind: '$memberData' },
 						],
 						metaCounter: [{ $count: 'total' }],

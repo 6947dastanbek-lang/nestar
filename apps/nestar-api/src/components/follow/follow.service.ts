@@ -84,7 +84,7 @@ export class FollowService {
 					$facet: {
 						list: [
 							{ $skip: (page - 1) * limit },
-							{ $limit: limit },
+							{ $limit: limit },//[ISlam,Sultan]
 							//🟢 meLiked: shu odamga men like bosganmanmi? Like bosilgan odam id si _id da emas, followingId da turadi.
 							lookupAuthMemberLiked(memberId, '$followingId'),
 							//🟢 meFollowed: shu odamga men ham obunamanmi? (ulanishi kadrlarda ko'rinmagan, commit nomiga qarab qo'shildi)

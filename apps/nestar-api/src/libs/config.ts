@@ -64,8 +64,8 @@ export const lookupAuthMemberLiked = (memberId: T, targetRefId: string = '$_id')
 		$lookup: {
 			from: 'likes',
 			let: {
-				localLikeRefId: targetRefId,
-				localMemberId: memberId,
+				localLikeRefId: targetRefId,//get property
+				localMemberId: memberId,//menin id
 				localMyFavorite: true,
 			},
 			pipeline: [

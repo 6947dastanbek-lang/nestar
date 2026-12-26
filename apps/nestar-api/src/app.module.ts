@@ -8,6 +8,7 @@ import { AppResolver } from './app.resolver';
 import { ComponentsModule } from './components/components.module';
 import { DatabaseModule } from './database/database.module';
 import { T } from './libs/types/common';
+import { SocketModule } from './socket/socket.module';
 @Module({
 	imports: [
 		ConfigModule.forRoot(),
@@ -28,6 +29,8 @@ import { T } from './libs/types/common';
 		}),
 		ComponentsModule,
 		DatabaseModule,
+		//✅ SocketModule ulanmasa, gateway umuman ishga tushmaydi
+		SocketModule,
 	],
 	controllers: [AppController],
 	providers: [AppService, AppResolver],
